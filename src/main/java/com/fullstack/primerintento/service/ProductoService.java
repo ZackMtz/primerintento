@@ -5,63 +5,84 @@ import java.util.List;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import com.fullstack.primerintento.dto.ProductoRequest;
+import com.fullstack.primerintento.dto.ProductoResponse;
 import com.fullstack.primerintento.entity.Categoria;
 import com.fullstack.primerintento.entity.Producto;
+import com.fullstack.primerintento.mapper.ProductoMapper;
 import com.fullstack.primerintento.repository.ProductoRepository;
 
 @Service
 public class ProductoService {
     private final ProductoRepository repo;
+    private final ProductoMapper mapper;
 
-    public ProductoService(ProductoRepository repo) {
+    public ProductoService(ProductoRepository repo, ProductoMapper mapper) {
         this.repo = repo;
+        this.mapper = mapper;
     }
 
     @Transactional(readOnly = true)
-    public List<Producto> Listar() {
-        return repo.findByActivoTrue();
+    public List<ProductoResponse> listar() {
+        return repo.findByActivoTrue()
+            .stream()
+            .map(mapper::aResponse)
+            .toList();
     }
 
     @Transactional(readOnly = true)
-    public Producto buscarPorId(Long id) {
-        return repo.findById(id)
-                .orElseThrow(() -> new RuntimeException("Producto no encontrado: " + id));
+    public ProductoResponse buscarPorId(Long id) {
+        Producto producto = buscarEntidadPorId(id);
+        return mapper.aResponse(producto);
+    }
+
+    private Producto buscarEntidadPorId(Long id) {
+    return repo.findById(id)
+            .orElseThrow(() -> new RuntimeException("Producto no encontrado: " + id));
     }
 
     @Transactional(readOnly = true)
-    public List<Producto> buscarPorNombre(String texto) {
-        return repo.findByNombreContainingIgnoreCaseAndActivoTrue(texto);
+    public List<ProductoResponse> buscarPorNombre(String texto) {
+        return repo.findByNombreContainingIgnoreCaseAndActivoTrue(texto)
+            .stream()
+            .map(mapper::aResponse)
+            .toList();
     }
 
     @Transactional(readOnly = true)
-    public List<Producto> filtrarPorCategoria(Categoria categoria) {
-        return repo.findByCategoriaAndActivoTrue(categoria);
+    public List<ProductoResponse> filtrarPorCategoria(Categoria categoria) {
+        return repo.findByCategoriaAndActivoTrue(categoria)
+            .stream()
+            .map(mapper::aResponse)
+            .toList();
     }
 
     @Transactional
-    public Producto crear(Producto producto){
-        if (repo.existsByNombreIgnoreCase(producto.getNombre())){
-            throw new RuntimeException("Ya existe un producto conese nombre");
+    public ProductoResponse crear(ProductoRequest request){
+        if (repo.existsByNombreIgnoreCase(request.nombre())){
+            throw new RuntimeException("Ya existe un producto con ese nombre");
         }
-        producto.setId(null);
-        producto.setActivo(true);
-        return repo.save(producto);
+        Producto nuevo = mapper.aEntidad(request);
+        nuevo.setActivo(true);
+        Producto guardado = repo.save(nuevo);
+        return mapper.aResponse(guardado);
     }
 
     @Transactional
-    public Producto actualizar(Long id, Producto datos) {
-        Producto existente = buscarPorId(id);
-        existente.setNombre(datos.getNombre());
-        existente.setDescripcion(datos.getDescripcion());
-        existente.setPrecio(datos.getPrecio());
-        existente.setStock(datos.getStock());
-        existente.setCategoria(datos.getCategoria());
-        return repo.save(existente);
+    public ProductoResponse actualizar(Long id, ProductoRequest request) {
+        Producto existente = buscarEntidadPorId(id);
+        existente.setNombre(request.nombre());
+        existente.setDescripcion(request.descripcion());
+        existente.setPrecio(request.precio());
+        existente.setStock(request.stock());
+        existente.setCategoria(request.categoria());
+        Producto actualizado = repo.save(existente);
+        return mapper.aResponse(actualizado);
     }
 
     @Transactional
     public void eliminar(Long id) {
-        Producto existente = buscarPorId(id);
+        Producto existente = buscarEntidadPorId(id);
         existente.setActivo(false);
         repo.save(existente);
     }
