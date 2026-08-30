@@ -5,6 +5,8 @@ import java.util.List;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import com.fullstack.primerintento.exception.RecursoDuplicadoException;
+import com.fullstack.primerintento.exception.RecursoNoEncontradoException;
 import com.fullstack.primerintento.dto.ProductoRequest;
 import com.fullstack.primerintento.dto.ProductoResponse;
 import com.fullstack.primerintento.entity.Categoria;
@@ -38,7 +40,7 @@ public class ProductoService {
 
     private Producto buscarEntidadPorId(Long id) {
     return repo.findById(id)
-            .orElseThrow(() -> new RuntimeException("Producto no encontrado: " + id));
+            .orElseThrow(() -> new RecursoNoEncontradoException("Producto no encontrado: " + id));
     }
 
     @Transactional(readOnly = true)
@@ -60,7 +62,7 @@ public class ProductoService {
     @Transactional
     public ProductoResponse crear(ProductoRequest request){
         if (repo.existsByNombreIgnoreCase(request.nombre())){
-            throw new RuntimeException("Ya existe un producto con ese nombre");
+            throw new RecursoDuplicadoException("Ya existe un producto con ese nombre");
         }
         Producto nuevo = mapper.aEntidad(request);
         nuevo.setActivo(true);
